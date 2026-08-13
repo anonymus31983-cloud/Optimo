@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ÓPTIMO - Sistema de Planilla Panamá</title>
+    <!-- Tailwind CSS para diseño rápido y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librerías para PDF y Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 flex h-screen overflow-hidden text-sm">
+
+    <!-- Sidebar Navegación -->
+    <aside class="w-64 bg-blue-900 text-white flex flex-col">
+        <div class="h-20 flex items-center justify-center border-b border-blue-800">
+            <h1 class="text-2xl font-bold"><i class="fa-solid fa-layer-group"></i> ÓPTIMO</h1>
+        </div>
+        <nav class="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
+            <button onclick="showSection('empresa')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-building mr-2"></i> Empresa</button>
+            <button onclick="showSection('colaboradores')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-users mr-2"></i> Colaboradores</button>
+            <button onclick="showSection('horarios')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-calendar-days mr-2"></i> Horarios y Turnos</button>
+            <button onclick="showSection('resumen_horarios')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-clipboard-list mr-2"></i> Resumen de Horarios</button>
+            <button onclick="showSection('planilla')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-file-invoice-dollar mr-2"></i> Planilla (Ley Panamá)</button>
+            <button onclick="showSection('decimo')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-gift mr-2"></i> Décimo Tercer Mes</button>
+            <button onclick="showSection('planilla_general')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-table-list mr-2"></i> Planilla General (Todos)</button>
+            <button onclick="showSection('extras')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-clock mr-2"></i> Horas Extras y Otros</button>
+            <button onclick="showSection('ausencias')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-calendar-xmark mr-2"></i> Ausencias/Permisos</button>
+            <button onclick="showSection('liquidaciones')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-hand-holding-dollar mr-2"></i> Liquidación (Bajas)</button>
+            <button onclick="showSection('reportes')" class="w-full text-left p-3 hover:bg-blue-800 rounded"><i class="fa-solid fa-chart-bar mr-2"></i> Reportes / Planilla 03</button>
+        </nav>
+    </aside>
+
+    <!-- Área Principal -->
+    <main class="flex-1 overflow-y-auto p-8">
+        
+        <!-- SECCIÓN: EMPRESA -->
+        <section id="sec-empresa" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Información de la Empresa</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md max-w-2xl">
+                <form id="formEmpresa" onsubmit="guardarEmpresa(event)">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="col-span-2 flex items-center gap-4 mb-4">
+                            <img id="logoPreview" src="https://via.placeholder.com/100" class="w-20 h-20 object-cover rounded border">
+                            <input type="file" id="logoUpload" accept="image/*" onchange="previewLogo(event)">
+                        </div>
+                        <div><label>Nombre Comercial</label><input type="text" id="empNombre" class="w-full border p-2 rounded" required></div>
+                        <div><label>RUC / DV</label><input type="text" id="empRuc" class="w-full border p-2 rounded" required></div>
+                        <div><label>Teléfono</label><input type="text" id="empTel" class="w-full border p-2 rounded"></div>
+                        <div><label>Correo</label><input type="email" id="empCorreo" class="w-full border p-2 rounded"></div>
+                        <div class="col-span-2"><label>Dirección</label><textarea id="empDir" class="w-full border p-2 rounded"></textarea></div>
+                    </div>
+                    <button type="submit" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Guardar Cambios</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: COLABORADORES -->
+        <section id="sec-colaboradores" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Colaboradores</h2>
+                <button onclick="abrirModalColaborador()" class="bg-green-600 text-white px-4 py-2 rounded">+ Nuevo Colaborador</button>
+            </div>
+            <div class="bg-white rounded-lg shadow-md overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="p-3">Cédula</th>
+                            <th class="p-3">Nombre</th>
+                            <th class="p-3">Cargo</th>
+                            <th class="p-3">Tipo Planilla</th>
+                            <th class="p-3">Fecha Inicio</th>
+                            <th class="p-3">Hrs/Semana</th>
+                            <th class="p-3">Salario Mensual</th>
+                            <th class="p-3">Estado</th>
+                            <th class="p-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaColaboradores">
+                        <!-- Generado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: HORARIOS Y ASIGNACIONES -->
+        <section id="sec-horarios" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Horario de Trabajo, Días Libres y Asignaciones</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md max-w-2xl">
+                <form id="formHorarios" onsubmit="guardarHorario(event)">
+                    <label>Seleccionar Colaborador:</label>
+                    <select id="horColaborador" class="border p-2 rounded w-full mb-4" required onchange="cargarHorarioColaborador()"></select>
+                    
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div><label>Horas de Trabajo (Semanal)</label><input type="number" id="horHorasSemana" class="w-full border p-2 rounded" value="48"></div>
+                        <div><label>Días Libres (Ej. Sábado y Domingo)</label><input type="text" id="horDiasLibres" class="w-full border p-2 rounded" placeholder="Sábado y Domingo"></div>
+                    </div>
+                    <div class="mb-4">
+                        <label>Trabajo Asignado / Funciones / Proyecto</label>
+                        <textarea id="horTrabajoAsignado" class="w-full border p-2 rounded" rows="3" placeholder="Detalle de tareas o proyecto asignado..."></textarea>
+                    </div>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Guardar Horario y Asignación</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: RESUMEN GENERAL DE HORARIOS -->
+        <section id="sec-resumen_horarios" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Resumen General de Horarios y Turnos</h2>
+            </div>
+            <div class="bg-white rounded-lg shadow-md overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="p-3">Cédula</th>
+                            <th class="p-3">Colaborador</th>
+                            <th class="p-3">Cargo</th>
+                            <th class="p-3">Hrs/Semana</th>
+                            <th class="p-3">Días Libres</th>
+                            <th class="p-3">Trabajo Asignado / Proyecto</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaResumenHorarios">
+                        <!-- Generado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: PLANILLA (PANAMÁ) -->
+        <section id="sec-planilla" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Cálculo de Planilla (Leyes de Panamá)</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <div class="grid grid-cols-3 gap-4 max-w-3xl mb-4">
+                    <div>
+                        <label>Seleccionar Colaborador Activo:</label>
+                        <select id="selPlanillaColaborador" class="border p-2 rounded w-full mt-1" onchange="calcularPlanilla()"></select>
+                    </div>
+                    <div>
+                        <label>Periodo / Día de Pago:</label>
+                        <select id="selPeriodoPago" class="border p-2 rounded w-full mt-1" onchange="actualizarDiasPeriodo(); calcularPlanilla()">
+                            <option value="1">1ra Quincena (Días 1 al 15)</option>
+                            <option value="2">2da Quincena (Días 16 al Fin de Mes)</option>
+                            <option value="mensual">Mes Completo (Planilla Mensual)</option>
+                            <option value="personalizado">Personalizado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Ajustar Días de Pago:</label>
+                        <div class="flex gap-2 mt-1">
+                            <div>
+                                <span class="text-xs text-gray-500">Del:</span>
+                                <input type="number" id="inputDiaInicio" class="border p-2 rounded w-full" value="1" min="1" max="31" onchange="calcularPlanilla()">
+                            </div>
+                            <div>
+                                <span class="text-xs text-gray-500">Al:</span>
+                                <input type="number" id="inputDiaFin" class="border p-2 rounded w-full" value="15" min="1" max="31" onchange="calcularPlanilla()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="resultadoPlanilla" class="mt-6 hidden">
+                    <div class="grid grid-cols-2 gap-6 mb-6">
+                        <div class="bg-gray-50 p-4 rounded border">
+                            <h3 class="font-bold border-b pb-2 mb-2">Ingresos</h3>
+                            <p>Tipo de Planilla: <span id="planTipoFrecuencia" class="font-semibold text-blue-800"></span></p>
+                            <p>Días Trabajados (hasta fecha de pago): <span id="planDiasTrabajados" class="font-semibold text-blue-800"></span></p>
+                            <p>Salario Base (Periodo Proporcional): $<span id="planBase">0.00</span></p>
+                            <p>Salario Mensual Equivalente: $<span id="planMensualEq">0.00</span></p>
+                            <p>Horas Extras/Bonos/Viáticos/Dietas: $<span id="planIngresosOtros">0.00</span></p>
+                            <p class="font-bold mt-2 text-lg">Salario Bruto (Periodo): $<span id="planBruto">0.00</span></p>
+                        </div>
+                        <div class="bg-red-50 p-4 rounded border text-red-900">
+                            <h3 class="font-bold border-b pb-2 mb-2">Deducciones (Panamá - Periodo)</h3>
+                            <p>Seguro Social (9.75%): -$<span id="planSS">0.00</span></p>
+                            <p>Seguro Educativo (1.25%): -$<span id="planSE">0.00</span></p>
+                            <p>Imp. sobre la Renta (ISR): -$<span id="planISR">0.00</span></p>
+                            <p>Otros Descuentos (Préstamos/Pensión): -$<span id="planOtrosDesc">0.00</span></p>
+                            <p class="font-bold mt-2 text-lg">Neto a Pagar: $<span id="planNeto">0.00</span></p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportarPlanillaIndividualPDF()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"><i class="fa-solid fa-file-pdf"></i> Exportar Desglose PDF</button>
+                        <button onclick="exportarPlanillaIndividualExcel()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700"><i class="fa-solid fa-file-excel"></i> Exportar Desglose Excel</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: DÉCIMO TERCER MES -->
+        <section id="sec-decimo" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Cálculo del Décimo Tercer Mes (Panamá)</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md mb-6">
+                <p class="text-gray-600 mb-4">Cálculo del décimo tercer mes por colaborador ingresando la fecha de inicio y final del periodo. El sistema calcula automáticamente los días trabajados en dicho periodo.</p>
+                <div class="grid grid-cols-3 gap-4 max-w-4xl mb-4">
+                    <div>
+                        <label>Seleccionar Colaborador:</label>
+                        <select id="selDecimoColaborador" class="border p-2 rounded w-full mt-1" onchange="calcularDecimo()"></select>
+                    </div>
+                    <div>
+                        <label>Fecha Inicio Periodo:</label>
+                        <input type="date" id="decFechaPeriodoInicio" class="border p-2 rounded w-full mt-1" onchange="calcularDecimo()">
+                    </div>
+                    <div>
+                        <label>Fecha Fin Periodo:</label>
+                        <input type="date" id="decFechaPeriodoFin" class="border p-2 rounded w-full mt-1" onchange="calcularDecimo()">
+                    </div>
+                </div>
+
+                <div id="resultadoDecimoContainer" class="mt-6 hidden bg-gray-50 p-6 rounded border max-w-2xl">
+                    <h3 class="font-bold text-lg mb-3 text-blue-900 border-b pb-2">Desglose del Décimo Tercer Mes</h3>
+                    <div class="space-y-2">
+                        <p>Colaborador: <span id="decNombreCol" class="font-semibold"></span></p>
+                        <p>Fecha de Ingreso del Colaborador: <span id="decFechaInicioCol" class="font-semibold text-blue-800"></span></p>
+                        <p>Periodo Evaluado: <span id="decPeriodoTexto" class="font-semibold text-blue-800"></span></p>
+                        <p>Días Trabajados en el Periodo: <span id="decDiasTrabajadosPeriodo" class="font-semibold text-blue-800"></span> días</p>
+                        <p>Salario Base Mensual: $<span id="decSalarioBase">0.00</span></p>
+                        <p>Monto Bruto Proporcional: $<span id="decBrutoCuatrimestre">0.00</span></p>
+                        <p>Retención Seguro Social (1.25%): -$<span id="decSS">0.00</span></p>
+                        <p class="font-bold text-lg mt-3 text-green-700">Monto Neto a Pagar de Décimo: $<span id="decNeto">0.00</span></p>
+                    </div>
+                    <div class="mt-4 flex gap-2">
+                        <button onclick="exportarDecimoPDF()" class="bg-red-600 text-white px-3 py-1.5 rounded text-sm"><i class="fa-solid fa-file-pdf"></i> Exportar PDF</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: PLANILLA GENERAL (TODOS) -->
+        <section id="sec-planilla_general" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">Planilla General de Todos los Colaboradores</h2>
+                <div>
+                    <button onclick="exportarPlanillaGeneralExcel()" class="bg-green-600 text-white px-4 py-2 rounded"><i class="fa-solid fa-file-excel mr-2"></i> Exportar Todo a Excel</button>
+                    <button onclick="exportarPlanillaGeneralPDF()" class="bg-red-600 text-white px-4 py-2 rounded ml-2"><i class="fa-solid fa-file-pdf mr-2"></i> Exportar Listado a PDF</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md overflow-x-auto">
+                <table id="tablaGeneralCompleta" class="w-full text-left border-collapse text-xs">
+                    <thead class="bg-gray-50 border-b">
+                        <tr>
+                            <th class="p-2">Cédula</th>
+                            <th class="p-2">Nombre</th>
+                            <th class="p-2">Frecuencia</th>
+                            <th class="p-2">F. Inicio</th>
+                            <th class="p-2">Días Trab.</th>
+                            <th class="p-2">Hrs Trab.</th>
+                            <th class="p-2">H. Extras</th>
+                            <th class="p-2">Viáticos</th>
+                            <th class="p-2">Bonos</th>
+                            <th class="p-2">Dietas</th>
+                            <th class="p-2">Ausencias</th>
+                            <th class="p-2">Bruto</th>
+                            <th class="p-2">S. Social</th>
+                            <th class="p-2">S. Educativo</th>
+                            <th class="p-2">ISR</th>
+                            <th class="p-2">Otros Desc.</th>
+                            <th class="p-2 font-bold">Neto a Pagar</th>
+                            <th class="p-2 font-bold">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaPlanillaGeneral">
+                        <!-- Generado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: EXTRAS / OTROS -->
+        <section id="sec-extras" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Horas Extras, Bonos, Viáticos y Dietas</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md max-w-2xl">
+                <form id="formExtras" onsubmit="guardarExtras(event)">
+                    <label>Colaborador:</label>
+                    <select id="extColaborador" class="border p-2 rounded w-full mb-4" required></select>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div><label>Horas Extras (Cantidad)</label><input type="number" step="0.01" id="extHoras" class="w-full border p-2 rounded" value="0"></div>
+                        <div><label>Recargo (Ej. 1.25)</label><input type="number" step="0.01" id="extRecargo" class="w-full border p-2 rounded" value="1.25"></div>
+                        <div><label>Bonos ($)</label><input type="number" step="0.01" id="extBonos" class="w-full border p-2 rounded" value="0"></div>
+                        <div><label>Viáticos ($)</label><input type="number" step="0.01" id="extViaticos" class="w-full border p-2 rounded" value="0"></div>
+                        <div><label>Dietas ($)</label><input type="number" step="0.01" id="extDietas" class="w-full border p-2 rounded" value="0"></div>
+                        <div><label>Descuentos Extraordinarios ($)</label><input type="number" step="0.01" id="extPrestamos" class="w-full border p-2 rounded" value="0"></div>
+                        <div><label>Pensión Extraordinaria ($)</label><input type="number" step="0.01" id="extPension" class="w-full border p-2 rounded" value="0"></div>
+                    </div>
+                    <button type="submit" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Guardar Asignaciones</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: AUSENCIAS -->
+        <section id="sec-ausencias" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Ausencias, Permisos y Vacaciones</h2>
+            <div class="grid grid-cols-1 gap-6 max-w-4xl">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <form id="formAusencias" onsubmit="guardarAusencia(event)">
+                        <label>Colaborador:</label>
+                        <select id="ausColaborador" class="border p-2 rounded w-full mb-4" required onchange="calcularPermisoPreview()"></select>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label>Tipo de Permiso</label>
+                                <select id="ausTipo" class="border p-2 rounded w-full" onchange="calcularPermisoPreview()">
+                                    <option value="Vacaciones">Vacaciones</option>
+                                    <option value="Maternidad">Maternidad</option>
+                                    <option value="Enfermedad">Enfermedad (Justificada)</option>
+                                    <option value="Injustificada">Ausencia Injustificada</option>
+                                </select>
+                            </div>
+                            <div><label>Días:</label><input type="number" id="ausDias" class="w-full border p-2 rounded" required value="0" oninput="calcularPermisoPreview()"></div>
+                        </div>
+                        
+                        <div id="resultadoPermisoContainer" class="mb-4 p-4 bg-blue-50 rounded border border-blue-200 hidden">
+                            <h3 class="font-bold text-blue-900 mb-1 text-sm"><i class="fa-solid fa-calculator mr-1"></i> Cálculo Estimado del Pago / Prestación</h3>
+                            <p id="textoCalculoPermiso" class="text-xs text-blue-800"></p>
+                        </div>
+
+                        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Registrar Ausencia / Permiso</button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="font-bold text-lg mb-4 text-blue-900">Historial y Desglose de Permisos Registrados</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-gray-50 border-b">
+                                <tr>
+                                    <th class="p-2">Colaborador</th>
+                                    <th class="p-2">Tipo</th>
+                                    <th class="p-2">Días</th>
+                                    <th class="p-2">Monto Est.</th>
+                                    <th class="p-2">Estado</th>
+                                    <th class="p-2">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaAusenciasRegistradas">
+                                <!-- Generado por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: LIQUIDACIÓN -->
+        <section id="sec-liquidaciones" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Liquidación y Baja de Colaborador</h2>
+            <div class="bg-white p-6 rounded-lg shadow-md border-t-4 border-red-600">
+                <p class="mb-4 text-gray-600">Procesa el cálculo legal de liquidación de Panamá (Prima de Antigüedad, Vacaciones Proporcionales, Décimo Tercer Mes Proporcional e Indemnización si aplica) y da de baja al colaborador automáticamente.</p>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label>Seleccionar Colaborador:</label>
+                        <select id="liqColaborador" class="border p-2 rounded w-full mt-1"></select>
+                    </div>
+                    <div>
+                        <label>Causal de Salida:</label>
+                        <select id="liqCausal" class="border p-2 rounded w-full mt-1">
+                            <option value="Despido">Despido injustificado (Incluye Indemnización y Preaviso)</option>
+                            <option value="Renuncia">Renuncia voluntaria</option>
+                            <option value="Mutuo_Acuerdo">Mutuo Acuerdo</option>
+                        </select>
+                    </div>
+                </div>
+                <button onclick="procesarLiquidacion()" class="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700">Calcular Liquidación y Dar de Baja</button>
+                
+                <div id="resultadoLiqContainer" class="mt-6 hidden bg-gray-50 p-4 rounded border">
+                    <h3 class="font-bold text-lg mb-3 text-red-800">Desglose de Liquidación</h3>
+                    <div id="resultadoLiqTexto" class="space-y-2 mb-4"></div>
+                    <div class="flex gap-2">
+                        <button onclick="exportarLiquidacionPDF()" class="bg-red-600 text-white px-3 py-1 rounded text-sm"><i class="fa-solid fa-file-pdf"></i> PDF Liquidación</button>
+                        <button onclick="exportarLiquidacionExcel()" class="bg-green-600 text-white px-3 py-1 rounded text-sm"><i class="fa-solid fa-file-excel"></i> Excel Liquidación</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: REPORTES E INTEGRACIONES -->
+        <section id="sec-reportes" class="hidden">
+            <h2 class="text-2xl font-bold mb-6">Reportes, Planilla 03 e Integraciones</h2>
+            <div class="grid grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                    <i class="fa-solid fa-file-pdf text-4xl text-red-500 mb-4"></i>
+                    <h3 class="font-bold mb-2">Exportar Reportes</h3>
+                    <button onclick="exportarPDF()" class="bg-gray-800 text-white px-4 py-2 rounded m-1">PDF Planilla</button>
+                    <button onclick="exportarExcel()" class="bg-green-600 text-white px-4 py-2 rounded m-1">Excel (Planilla 03)</button>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                    <i class="fa-solid fa-share-nodes text-4xl text-blue-500 mb-4"></i>
+                    <h3 class="font-bold mb-2">Compartir y Respaldar</h3>
+                    <button onclick="compartirWhatsapp()" class="bg-green-500 text-white px-4 py-2 rounded m-1"><i class="fa-brands fa-whatsapp"></i> WhatsApp</button>
+                    <button onclick="compartirCorreo()" class="bg-blue-500 text-white px-4 py-2 rounded m-1"><i class="fa-solid fa-envelope"></i> Correo</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: FORMULARIO COLABORADOR -->
+    <div id="modalColaborador" class="fixed inset-0 bg-black bg-opacity-50 hidden flex justify-center items-center">
+        <div class="bg-white p-6 rounded-lg shadow-lg w-full max-w-3xl max-h-screen overflow-y-auto">
+            <h2 class="text-xl font-bold mb-4 border-b pb-2">Datos del Colaborador</h2>
+            <form id="formColaborador" onsubmit="guardarColaborador(event)">
+                <input type="hidden" id="colId">
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="col-span-3 font-bold text-blue-800 mt-2">Información Personal</div>
+                    <div><label>Cédula / ID</label><input type="text" id="colCedula" class="w-full border p-2 rounded" required placeholder="8-123-456"></div>
+                    <div class="col-span-2"><label>Nombre Completo</label><input type="text" id="colNombre" class="w-full border p-2 rounded" required></div>
+                    <div><label>Fecha de Nacimiento</label><input type="date" id="colNacimiento" onchange="calcularEdad()" class="w-full border p-2 rounded" required></div>
+                    <div><label>Edad</label><input type="number" id="colEdad" class="w-full border p-2 rounded bg-gray-100" readonly></div>
+                    
+                    <div class="col-span-3 font-bold text-blue-800 mt-2">Información Laboral</div>
+                    <div><label>Tipo de Contrato</label>
+                        <select id="colContrato" class="w-full border p-2 rounded">
+                            <option>Indefinido</option><option>Definido</option><option>Servicios Profesionales</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Tipo de Planilla</label>
+                        <select id="colTipoPlanilla" class="w-full border p-2 rounded">
+                            <option value="Quincenal">Quincenal (2 veces al mes)</option>
+                            <option value="Mensual">Mensual (1 vez al mes)</option>
+                        </select>
+                    </div>
+                    <div><label>Cargo</label><input type="text" id="colCargo" class="w-full border p-2 rounded" required></div>
+                    <div><label>Fecha de Inicio</label><input type="date" id="colInicio" class="w-full border p-2 rounded" required></div>
+                    <div><label>Salario Mensual ($)</label><input type="number" step="0.01" id="colSalario" onkeyup="calcularRataHora()" class="w-full border p-2 rounded" required></div>
+                    <div><label>Horas x Semana</label><input type="number" id="colHorasSemana" class="w-full border p-2 rounded" value="48" onkeyup="calcularRataHora()" required></div>
+                    <div><label>Rata por Hora ($)</label><input type="number" step="0.01" id="colRata" class="w-full border p-2 rounded bg-gray-100" readonly></div>
+                    
+                    <div class="col-span-3 font-bold text-blue-800 mt-2">Información Bancaria y Emergencia</div>
+                    <div><label>Banco y Cuenta</label><input type="text" id="colBanco" class="w-full border p-2 rounded" placeholder="Banco General - 04..."></div>
+                    <div><label>Contacto Emergencia</label><input type="text" id="colEmergenciaNombre" class="w-full border p-2 rounded" placeholder="Nombre"></div>
+                    <div><label>Parentesco / Teléfono</label><input type="text" id="colEmergenciaTel" class="w-full border p-2 rounded" placeholder="Madre - 6000-0000"></div>
+
+                    <div class="col-span-3 font-bold text-blue-800 mt-2">Descuentos Fijos (Mensuales)</div>
+                    <div><label>Préstamos ($)</label><input type="number" step="0.01" id="colPrestamo" class="w-full border p-2 rounded" value="0"></div>
+                    <div><label>Pensión Alimenticia ($)</label><input type="number" step="0.01" id="colPension" class="w-full border p-2 rounded" value="0"></div>
+                </div>
+                <div class="mt-6 flex justify-end gap-2">
+                    <button type="button" onclick="cerrarModal()" class="bg-gray-400 text-white px-4 py-2 rounded">Cancelar</button>
+                    <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded">Guardar Colaborador</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE LÓGICA -->
+    <script>
+        // ESTADO DE LA APLICACIÓN
+        let db = {
+            empresa: JSON.parse(localStorage.getItem('optimo_empresa')) || {},
+            colaboradores: JSON.parse(localStorage.getItem('optimo_colabs')) || [],
+            movimientos: JSON.parse(localStorage.getItem('optimo_movs')) || {},
+            horarios: JSON.parse(localStorage.getItem('optimo_horarios')) || {},
+            ausencias: JSON.parse(localStorage.getItem('optimo_ausencias')) || []
+        };
+
+        function saveData() {
+            localStorage.setItem('optimo_empresa', JSON.stringify(db.empresa));
+            localStorage.setItem('optimo_colabs', JSON.stringify(db.colaboradores));
+            localStorage.setItem('optimo_movs', JSON.stringify(db.movimientos));
+            localStorage.setItem('optimo_horarios', JSON.stringify(db.horarios));
+            localStorage.setItem('optimo_ausencias', JSON.stringify(db.ausencias));
+        }
+
+        // NAVEGACIÓN
+        function showSection(id) {
+            document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById('sec-' + id).classList.remove('hidden');
+            
+            if(id === 'colaboradores') renderColaboradores();
+            if(['planilla', 'extras', 'ausencias', 'liquidaciones', 'decimo', 'horarios'].includes(id)) llenarSelectores();
+            if(id === 'horarios') llenarSelectorHorarios();
+            if(id === 'resumen_horarios') renderResumenHorarios();
+            if(id === 'decimo') { llenarSelectorDecimo(); calcularDecimo(); }
+            if(id === 'ausencias') { calcularPermisoPreview(); renderAusencias(); }
+            if(id === 'planilla_general') renderPlanillaGeneral();
+            if(id === 'empresa') cargarDatosEmpresa();
+        }
+
+        // MÓDULO EMPRESA
+        function cargarDatosEmpresa() {
+            if(db.empresa.nombre) {
+                document.getElementById('empNombre').value = db.empresa.nombre;
+                document.getElementById('empRuc').value = db.empresa.ruc;
+                document.getElementById('empTel').value = db.empresa.telefono;
+                document.getElementById('empCorreo').value = db.empresa.correo;
+                document.getElementById('empDir').value = db.empresa.direccion;
+                if(db.empresa.logo) document.getElementById('logoPreview').src = db.empresa.logo;
+            }
+        }
+
+        function guardarEmpresa(e) {
+            e.preventDefault();
+            db.empresa = {
+                nombre: document.getElementById('empNombre').value,
+                ruc: document.getElementById('empRuc').value,
+                telefono: document.getElementById('empTel').value,
+                correo: document.getElementById('empCorreo').value,
+                direccion: document.getElementById('empDir').value,
+                logo: document.getElementById('logoPreview').src
+            };
+            saveData();
+            alert("Información de empresa actualizada.");
+        }
+
+        function previewLogo(event) {
+            const reader = new FileReader();
+            reader.onload = function(){ document.getElementById('logoPreview').src = reader.result; };
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        // MÓDULO COLABORADORES
+        function abrirModalColaborador(id = null) {
+            document.getElementById('formColaborador').reset();
+            document.getElementById('colId').value = id || Date.now();
+            document.getElementById('colHorasSemana').value = 48;
+            document.getElementById('modalColaborador').classList.remove('hidden');
+        }
+        function cerrarModal() { document.getElementById('modalColaborador').classList.add('hidden'); }
+
+        function calcularEdad() {
+            let nac = new Date(document.getElementById('colNacimiento').value);
+            let diff = Date.now() - nac.getTime();
+            document.getElementById('colEdad').value = Math.abs(new Date(diff).getUTCFullYear() - 1970);
+        }
+
+        function calcularRataHora() {
+            let salario = parseFloat(document.getElementById('colSalario').value) || 0;
+            let hrsSemana = parseFloat(document.getElementById('colHorasSemana').value) || 48;
+            let horasMes = hrsSemana * 4.333;
+            document.getElementById('colRata').value = (salario / horasMes).toFixed(2);
+        }
+
+        function guardarColaborador(e) {
+            e.preventDefault();
+            let colab = {
+                id: document.getElementById('colId').value,
+                cedula: document.getElementById('colCedula').value,
+                nombre: document.getElementById('colNombre').value,
+                nacimiento: document.getElementById('colNacimiento').value,
+                edad: document.getElementById('colEdad').value,
+                contrato: document.getElementById('colContrato').value,
+                tipoPlanilla: document.getElementById('colTipoPlanilla').value,
+                cargo: document.getElementById('colCargo').value,
+                salario: parseFloat(document.getElementById('colSalario').value),
+                horasSemana: parseFloat(document.getElementById('colHorasSemana').value) || 48,
+                rata: parseFloat(document.getElementById('colRata').value),
+                inicio: document.getElementById('colInicio').value,
+                banco: document.getElementById('colBanco').value,
+                em_nombre: document.getElementById('colEmergenciaNombre').value,
+                em_tel: document.getElementById('colEmergenciaTel').value,
+                prestamo: parseFloat(document.getElementById('colPrestamo').value) || 0,
+                pension: parseFloat(document.getElementById('colPension').value) || 0,
+                estado: 'Activo'
+            };
+
+            let index = db.colaboradores.findIndex(c => c.id == colab.id);
+            if(index > -1) db.colaboradores[index] = colab;
+            else db.colaboradores.push(colab);
+            
+            saveData();
+            cerrarModal();
+            renderColaboradores();
+        }
+
+        function renderColaboradores() {
+            let tbody = document.getElementById('listaColaboradores');
+            tbody.innerHTML = '';
+            db.colaboradores.forEach(c => {
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-3">${c.cedula || 'N/A'}</td>
+                        <td class="p-3">${c.nombre}</td>
+                        <td class="p-3">${c.cargo}</td>
+                        <td class="p-3"><span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">${c.tipoPlanilla || 'Mensual'}</span></td>
+                        <td class="p-3">${c.inicio}</td>
+                        <td class="p-3">${c.horasSemana || 48} hrs</td>
+                        <td class="p-3">$${c.salario.toFixed(2)}</td>
+                        <td class="p-3"><span class="px-2 py-1 text-xs rounded ${c.estado === 'Activo' ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'}">${c.estado}</span></td>
+                        <td class="p-3"><button onclick="editarColaborador('${c.id}')" class="text-blue-600 underline">Editar</button></td>
+                    </tr>`;
+            });
+        }
+
+        function editarColaborador(id) {
+            let c = db.colaboradores.find(x => x.id == id);
+            abrirModalColaborador(c.id);
+            document.getElementById('colCedula').value = c.cedula || '';
+            document.getElementById('colNombre').value = c.nombre;
+            document.getElementById('colNacimiento').value = c.nacimiento;
+            document.getElementById('colEdad').value = c.edad;
+            document.getElementById('colContrato').value = c.contrato;
+            document.getElementById('colTipoPlanilla').value = c.tipoPlanilla || 'Mensual';
+            document.getElementById('colCargo').value = c.cargo;
+            document.getElementById('colSalario').value = c.salario;
+            document.getElementById('colHorasSemana').value = c.horasSemana || 48;
+            document.getElementById('colRata').value = c.rata;
+            document.getElementById('colInicio').value = c.inicio;
+            document.getElementById('colBanco').value = c.banco;
+            document.getElementById('colEmergenciaNombre').value = c.em_nombre;
+            document.getElementById('colEmergenciaTel').value = c.em_tel;
+            document.getElementById('colPrestamo').value = c.prestamo || 0;
+            document.getElementById('colPension').value = c.pension || 0;
+        }
+
+        function llenarSelectores() {
+            let options = '<option value="">Seleccione...</option>';
+            db.colaboradores.filter(c => c.estado === 'Activo').forEach(c => {
+                options += `<option value="${c.id}">${c.nombre} (${c.cedula || 'Sin cédula'})</option>`;
+            });
+            let selPlan = document.getElementById('selPlanillaColaborador');
+            let extCol = document.getElementById('extColaborador');
+            let ausCol = document.getElementById('ausColaborador');
+            let liqCol = document.getElementById('liqColaborador');
+            if(selPlan) selPlan.innerHTML = options;
+            if(extCol) extCol.innerHTML = options;
+            if(ausCol) ausCol.innerHTML = options;
+            if(liqCol) liqCol.innerHTML = options;
+        }
+
+        function llenarSelectorHorarios() {
+            let options = '<option value="">Seleccione...</option>';
+            db.colaboradores.filter(c => c.estado === 'Activo').forEach(c => {
+                options += `<option value="${c.id}">${c.nombre}</option>`;
+            });
+            let sel = document.getElementById('horColaborador');
+            if(sel) sel.innerHTML = options;
+        }
+
+        function cargarHorarioColaborador() {
+            let id = document.getElementById('horColaborador').value;
+            if(!id) return;
+            let hor = db.horarios[id] || {};
+            let c = db.colaboradores.find(x => x.id == id);
+            document.getElementById('horHorasSemana').value = hor.horasSemana || c.horasSemana || 48;
+            document.getElementById('horDiasLibres').value = hor.diasLibres || 'Sábado y Domingo';
+            document.getElementById('horTrabajoAsignado').value = hor.trabajoAsignado || '';
+        }
+
+        function guardarHorario(e) {
+            e.preventDefault();
+            let id = document.getElementById('horColaborador').value;
+            if(!id) return;
+            db.horarios[id] = {
+                horasSemana: parseFloat(document.getElementById('horHorasSemana').value) || 48,
+                diasLibres: document.getElementById('horDiasLibres').value,
+                trabajoAsignado: document.getElementById('horTrabajoAsignado').value
+            };
+            saveData();
+            alert("Horario y asignación guardados correctamente.");
+        }
+
+        function renderResumenHorarios() {
+            let tbody = document.getElementById('tablaResumenHorarios');
+            tbody.innerHTML = '';
+            db.colaboradores.filter(c => c.estado === 'Activo').forEach(c => {
+                let hor = db.horarios[c.id] || {};
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-3">${c.cedula || 'N/A'}</td>
+                        <td class="p-3 font-semibold">${c.nombre}</td>
+                        <td class="p-3">${c.cargo}</td>
+                        <td class="p-3">${hor.horasSemana || c.horasSemana || 48} hrs</td>
+                        <td class="p-3">${hor.diasLibres || 'Sábado y Domingo'}</td>
+                        <td class="p-3">${hor.trabajoAsignado || '<span class="text-gray-400">Sin asignar</span>'}</td>
+                    </tr>`;
+            });
+        }
+
+        function llenarSelectorDecimo() {
+            let options = '<option value="">Seleccione...</option>';
+            db.colaboradores.filter(c => c.estado === 'Activo').forEach(c => {
+                options += `<option value="${c.id}">${c.nombre}</option>`;
+            });
+            let sel = document.getElementById('selDecimoColaborador');
+            if(sel) sel.innerHTML = options;
+
+            let hoy = new Date();
+            let y = hoy.getFullYear();
+            if(document.getElementById('decFechaPeriodoInicio') && !document.getElementById('decFechaPeriodoInicio').value) {
+                document.getElementById('decFechaPeriodoInicio').value = `${y}-01-01`;
+                document.getElementById('decFechaPeriodoFin').value = `${y}-04-30`;
+            }
+        }
+
+        // EXTRAS Y AUSENCIAS CON CÁLCULO DE VACACIONES Y MATERNIDAD Y HISTORIAL
+        function guardarExtras(e) {
+            e.preventDefault();
+            let id = document.getElementById('extColaborador').value;
+            if(!id) return;
+            if(!db.movimientos[id]) db.movimientos[id] = {};
+
+            db.movimientos[id].horas = parseFloat(document.getElementById('extHoras').value) || 0;
+            db.movimientos[id].recargo = parseFloat(document.getElementById('extRecargo').value) || 1.25;
+            db.movimientos[id].bonos = parseFloat(document.getElementById('extBonos').value) || 0;
+            db.movimientos[id].viaticos = parseFloat(document.getElementById('extViaticos').value) || 0;
+            db.movimientos[id].dietas = parseFloat(document.getElementById('extDietas').value) || 0;
+            db.movimientos[id].prestamosExtra = parseFloat(document.getElementById('extPrestamos').value) || 0;
+            db.movimientos[id].pensionExtra = parseFloat(document.getElementById('extPension').value) || 0;
+
+            saveData();
+            alert("Asignaciones guardadas correctamente.");
+        }
+
+        function calcularPermisoPreview() {
+            let id = document.getElementById('ausColaborador').value;
+            let tipo = document.getElementById('ausTipo').value;
+            let dias = parseFloat(document.getElementById('ausDias').value) || 0;
+            let container = document.getElementById('resultadoPermisoContainer');
+            let textoElem = document.getElementById('textoCalculoPermiso');
+
+            if(!id || dias <= 0) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            let c = db.colaboradores.find(x => x.id == id);
+            let salario = c.salario || 0;
+            let pagoDiario = salario / 30; // Rata diaria estimada en Panamá
+            let montoTotal = pagoDiario * dias;
+
+            if(tipo === 'Vacaciones') {
+                textoElem.innerHTML = `<strong>Pago de Vacaciones:</strong> El colaborador tiene derecho a percibir <strong>$${montoTotal.toFixed(2)}</strong> por los ${dias} día(s) de vacaciones solicitados (A razón de $${pagoDiario.toFixed(2)} diarios).`;
+                container.classList.remove('hidden');
+            } else if(tipo === 'Maternidad') {
+                textoElem.innerHTML = `<strong>Subsidio / Pago de Maternidad:</strong> El monto calculado por los ${dias} día(s) de licencia es de <strong>$${montoTotal.toFixed(2)}</strong>. *(Nota: En Panamá, este pago es cubierto o reembolsado por la Caja de Seguro Social - CSS conforme al salario cotizado).*`;
+                container.classList.remove('hidden');
+            } else if(tipo === 'Enfermedad') {
+                textoElem.innerHTML = `<strong>Permiso por Enfermedad:</strong> Justificado por la CSS (incapacidad). No genera pérdida salarial directa para el colaborador.`;
+                container.classList.remove('hidden');
+            } else {
+                let descuento = montoTotal;
+                textoElem.innerHTML = `<strong>Ausencia Injustificada:</strong> Se descontará del periodo un monto estimado de <strong>-$${descuento.toFixed(2)}</strong> por ${dias} día(s) no laborados.`;
+                container.classList.remove('hidden');
+            }
+        }
+
+        function guardarAusencia(e) {
+            e.preventDefault();
+            let id = document.getElementById('ausColaborador').value;
+            let tipo = document.getElementById('ausTipo').value;
+            let dias = parseFloat(document.getElementById('ausDias').value) || 0;
+            if(!id || dias <= 0) return;
+
+            let c = db.colaboradores.find(x => x.id == id);
+            let salario = c.salario || 0;
+            let pagoDiario = salario / 30;
+            let montoTotal = pagoDiario * dias;
+
+            let nuevaAusencia = {
+                id: Date.now(),
+                colaboradorId: id,
+                colaboradorNombre: c.nombre,
+                tipo: tipo,
+                dias: dias,
+                monto: montoTotal,
+                estado: 'Pendiente'
+            };
+
+            db.ausencias.push(nuevaAusencia);
+            saveData();
+            renderAusencias();
+            alert("Ausencia/Permiso registrado correctamente.");
+            document.getElementById('formAusencias').reset();
+            document.getElementById('resultadoPermisoContainer').classList.add('hidden');
+        }
+
+        function renderAusencias() {
+            let tbody = document.getElementById('tablaAusenciasRegistradas');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            if(db.ausencias.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-3 text-center text-gray-400">No hay permisos o ausencias registradas.</td></tr>`;
+                return;
+            }
+            db.ausencias.forEach(a => {
+                let estadoBadge = '';
+                if(a.estado === 'Aprobado') estadoBadge = '<span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-semibold">Aprobado</span>';
+                else if(a.estado === 'Rechazado') estadoBadge = '<span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-semibold">Rechazado</span>';
+                else estadoBadge = '<span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-semibold">Pendiente</span>';
+
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-2 font-semibold">${a.colaboradorNombre}</td>
+                        <td class="p-2">${a.tipo}</td>
+                        <td class="p-2">${a.dias} días</td>
+                        <td class="p-2">$${a.monto.toFixed(2)}</td>
+                        <td class="p-2">${estadoBadge}</td>
+                        <td class="p-2 space-x-1">
+                            <button onclick="cambiarEstadoAusencia(${a.id}, 'Aprobado')" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700" title="Aprobar"><i class="fa-solid fa-check"></i></button>
+                            <button onclick="cambiarEstadoAusencia(${a.id}, 'Rechazado')" class="bg-yellow-600 text-white px-2 py-1 rounded text-xs hover:bg-yellow-700" title="Rechazar"><i class="fa-solid fa-ban"></i></button>
+                            <button onclick="eliminarAusencia(${a.id})" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function cambiarEstadoAusencia(id, nuevoEstado) {
+            let aus = db.ausencias.find(x => x.id == id);
+            if(aus) {
+                aus.estado = nuevoEstado;
+                saveData();
+                renderAusencias();
+            }
+        }
+
+        function eliminarAusencia(id) {
+            db.ausencias = db.ausencias.filter(x => x.id != id);
+            saveData();
+            renderAusencias();
+        }
+
+        // ACTUALIZAR DÍAS DE PAGO AUTOMÁTICAMENTE SEGÚN SELECTOR
+        function actualizarDiasPeriodo() {
+            let sel = document.getElementById('selPeriodoPago').value;
+            let hoy = new Date();
+            let ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
+            if(sel === '1') {
+                document.getElementById('inputDiaInicio').value = 1;
+                document.getElementById('inputDiaFin').value = 15;
+            } else if(sel === '2') {
+                document.getElementById('inputDiaInicio').value = 16;
+                document.getElementById('inputDiaFin').value = ultimoDia;
+            } else if(sel === 'mensual') {
+                document.getElementById('inputDiaInicio').value = 1;
+                document.getElementById('inputDiaFin').value = ultimoDia;
+            }
+        }
+
+        // CÁLCULOS DE PLANILLA SEGÚN DÍAS TRABAJADOS HASTA EL DÍA DE PAGO AJUSTABLE
+        function obtenerDatosCalculados(c) {
+            let mov = db.movimientos[c.id] || {};
+            
+            let salarioMensual = c.salario;
+            let factor = c.tipoPlanilla === 'Quincenal' ? 2 : 1;
+
+            let hoy = new Date();
+            let year = hoy.getFullYear();
+            let month = hoy.getMonth();
+            let ultimoDiaMes = new Date(year, month + 1, 0).getDate();
+
+            let inicioPeriodo = parseInt(document.getElementById('inputDiaInicio') ? document.getElementById('inputDiaInicio').value : 1) || 1;
+            let finPeriodo = parseInt(document.getElementById('inputDiaFin') ? document.getElementById('inputDiaFin').value : 15) || 15;
+            let diasEfectivosPeriodo = Math.max(1, (finPeriodo - inicioPeriodo) + 1);
+
+            let proporcionPeriodo = diasEfectivosPeriodo / (c.tipoPlanilla === 'Quincenal' ? 15 : 30);
+            let salarioBasePeriodoTotal = (salarioMensual / factor) * proporcionPeriodo;
+
+            let fechaInicio = new Date(c.inicio);
+            let anioInicio = fechaInicio.getFullYear();
+            let mesInicio = fechaInicio.getMonth();
+            let diaInicio = fechaInicio.getDate();
+
+            let diasTrabajadosPeriodo = diasEfectivosPeriodo;
+
+            if (anioInicio > year || (anioInicio === year && mesInicio > month)) {
+                diasTrabajadosPeriodo = 0;
+            } else if (anioInicio === year && mesInicio === month) {
+                if (diaInicio > finPeriodo) {
+                    diasTrabajadosPeriodo = 0;
+                } else if (diaInicio >= inicioPeriodo) {
+                    diasTrabajadosPeriodo = (finPeriodo - diaInicio + 1);
+                } else {
+                    diasTrabajadosPeriodo = diasEfectivosPeriodo;
+                }
+            }
+
+            let diasAusentes = (mov.ausTipo === 'Injustificada' || mov.ausTipo === 'Enfermedad') ? (mov.ausDias || 0) : 0;
+            let diasTrabajadosNetos = Math.max(0, diasTrabajadosPeriodo - diasAusentes);
+
+            let proporcionDias = diasEfectivosPeriodo > 0 ? (diasTrabajadosNetos / diasEfectivosPeriodo) : 0;
+            let salarioBasePeriodo = salarioBasePeriodoTotal * proporcionDias;
+
+            let hor = db.horarios[c.id] || {};
+            let horasSemana = hor.horasSemana || c.horasSemana || 48;
+            let horasTrabajadas = (diasTrabajadosNetos / 7) * horasSemana;
+
+            let pagoHorasExtras = (mov.horas || 0) * (c.rata || 0) * (mov.recargo || 1.25);
+            let bonos = mov.bonos || 0;
+            let viaticos = mov.viaticos || 0;
+            let dietas = mov.dietas || 0;
+
+            let ingresosOtrosPeriodo = (pagoHorasExtras + bonos + viaticos + dietas) / factor;
+            let brutoPeriodo = salarioBasePeriodo + ingresosOtrosPeriodo;
+
+            let ss = brutoPeriodo * 0.0975;
+            let se = brutoPeriodo * 0.0125;
+            let isr = brutoPeriodo > 833.33 ? (brutoPeriodo - 833.33) * 0.15 : 0;
+            let otrosDesc = ((c.prestamo || 0) + (c.pension || 0)) / factor + ((mov.prestamosExtra || 0) + (mov.pensionExtra || 0));
+
+            let neto = brutoPeriodo - (ss + se + isr + otrosDesc);
+
+            return {
+                salarioBasePeriodo,
+                salarioMensual,
+                ingresosOtrosPeriodo,
+                brutoPeriodo,
+                ss,
+                se,
+                isr,
+                otrosDesc,
+                neto,
+                diasTrabajados: diasTrabajadosNetos,
+                horasTrabajadas,
+                horasExtrasCant: mov.horas || 0,
+                viaticos: viaticos / factor,
+                bonos: bonos / factor,
+                dietas: dietas / factor,
+                ausenciasDias: mov.ausDias || 0,
+                ausenciasTipo: mov.ausTipo || 'Ninguna',
+                fechaInicio: c.inicio
+            };
+        }
+
+        function calcularPlanilla() {
+            let id = document.getElementById('selPlanillaColaborador').value;
+            let container = document.getElementById('resultadoPlanilla');
+            if(!id) { container.classList.add('hidden'); return; }
+
+            let c = db.colaboradores.find(x => x.id == id);
+            let calc = obtenerDatosCalculados(c);
+
+            document.getElementById('planTipoFrecuencia').innerText = c.tipoPlanilla;
+            document.getElementById('planDiasTrabajados').innerText = `${calc.diasTrabajados} días`;
+            document.getElementById('planBase').innerText = calc.salarioBasePeriodo.toFixed(2);
+            document.getElementById('planMensualEq').innerText = calc.salarioMensual.toFixed(2);
+            document.getElementById('planIngresosOtros').innerText = calc.ingresosOtrosPeriodo.toFixed(2);
+            document.getElementById('planBruto').innerText = calc.brutoPeriodo.toFixed(2);
+            document.getElementById('planSS').innerText = calc.ss.toFixed(2);
+            document.getElementById('planSE').innerText = calc.se.toFixed(2);
+            document.getElementById('planISR').innerText = calc.isr.toFixed(2);
+            document.getElementById('planOtrosDesc').innerText = calc.otrosDesc.toFixed(2);
+            document.getElementById('planNeto').innerText = calc.neto.toFixed(2);
+
+            container.classList.remove('hidden');
+        }
+
+        function renderPlanillaGeneral() {
+            let tbody = document.getElementById('tablaPlanillaGeneral');
+            tbody.innerHTML = '';
+            db.colaboradores.filter(c => c.estado === 'Activo').forEach(c => {
+                let calc = obtenerDatosCalculados(c);
+                tbody.innerHTML += `
+                    <tr class="border-b">
+                        <td class="p-2">${c.cedula || 'N/A'}</td>
+                        <td class="p-2">${c.nombre}</td>
+                        <td class="p-2">${c.tipoPlanilla}</td>
+                        <td class="p-2">${c.inicio}</td>
+                        <td class="p-2">${calc.diasTrabajados} días</td>
+                        <td class="p-2">${calc.horasTrabajadas.toFixed(1)} hrs</td>
+                        <td class="p-2">${calc.horasExtrasCant} hrs</td>
+                        <td class="p-2">$${calc.viaticos.toFixed(2)}</td>
+                        <td class="p-2">$${calc.bonos.toFixed(2)}</td>
+                        <td class="p-2">$${calc.dietas.toFixed(2)}</td>
+                        <td class="p-2">${calc.ausenciasDias} (${calc.ausenciasTipo})</td>
+                        <td class="p-2 font-semibold">$${calc.brutoPeriodo.toFixed(2)}</td>
+                        <td class="p-2">-$${calc.ss.toFixed(2)}</td>
+                        <td class="p-2">-$${calc.se.toFixed(2)}</td>
+                        <td class="p-2">-$${calc.isr.toFixed(2)}</td>
+                        <td class="p-2">-$${calc.otrosDesc.toFixed(2)}</td>
+                        <td class="p-2 font-bold text-green-700">$${calc.neto.toFixed(2)}</td>
+                        <td class="p-2 space-x-1 flex">
+                            <button onclick="editarPlanillaGeneral('${c.id}')" class="bg-blue-600 text-white px-2 py-1 rounded text-xs hover:bg-blue-700" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="eliminarDePlanillaGeneral('${c.id}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        // CÁLCULO DÉCIMO TERCER MES POR COLABORADOR SEGÚN FECHA INICIO Y FIN DE PERIODO
+        function calcularDecimo() {
+            let id = document.getElementById('selDecimoColaborador').value;
+            let container = document.getElementById('resultadoDecimoContainer');
+            if(!id) { container.classList.add('hidden'); return; }
+
+            let fInicioStr = document.getElementById('decFechaPeriodoInicio').value;
+            let fFinStr = document.getElementById('decFechaPeriodoFin').value;
+            if(!fInicioStr || !fFinStr) { container.classList.add('hidden'); return; }
+
+            let c = db.colaboradores.find(x => x.id == id);
+            let fIngreso = new Date(c.inicio);
+            let fPeriodoInicio = new Date(fInicioStr);
+            let fPeriodoFin = new Date(fFinStr);
+
+            if(fPeriodoInicio > fPeriodoFin) {
+                alert("La fecha de inicio del periodo no puede ser mayor que la fecha final.");
+                container.classList.add('hidden');
+                return;
+            }
+
+            let inicioEfectivo = fIngreso > fPeriodoInicio ? fIngreso : fPeriodoInicio;
+            let finEfectivo = fPeriodoFin;
+
+            let diasTrabajados = 0;
+            if(inicioEfectivo <= finEfectivo) {
+                let diffTime = finEfectivo - inicioEfectivo;
+                diasTrabajados = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+            }
+
+            let decimoBruto = (c.salario * diasTrabajados) / 360;
+            let ssDecimo = decimoBruto * 0.0125;
+            let netoDecimo = decimoBruto - ssDecimo;
+
+            document.getElementById('decNombreCol').innerText = c.nombre;
+            document.getElementById('decFechaInicioCol').innerText = c.inicio;
+            document.getElementById('decPeriodoTexto').innerText = `${fInicioStr} al ${fFinStr}`;
+            document.getElementById('decDiasTrabajadosPeriodo').innerText = diasTrabajados;
+            document.getElementById('decSalarioBase').innerText = c.salario.toFixed(2);
+            document.getElementById('decBrutoCuatrimestre').innerText = decimoBruto.toFixed(2);
+            document.getElementById('decSS').innerText = ssDecimo.toFixed(2);
+            document.getElementById('decNeto').innerText = netoDecimo.toFixed(2);
+
+            container.classList.remove('hidden');
+        }
+
+        // LIQUIDACIÓN
+        function procesarLiquidacion() {
+            let id = document.getElementById('liqColaborador').value;
+            let causal = document.getElementById('liqCausal').value;
+            if(!id) return;
+
+            let c = db.colaboradores.find(x => x.id == id);
+            let primaAntiguedad = (c.salario * 3.33 / 12);
+            let vacacionesProp = c.salario / 12;
+            let decimoProp = c.salario / 3;
+            let indemnizacion = causal === 'Despido' ? c.salario * 1.5 : 0;
+
+            let totalLiq = primaAntiguedad + vacacionesProp + decimoProp + indemnizacion;
+
+            let texto = `
+                <p><strong>Colaborador:</strong> ${c.nombre}</p>
+                <p><strong>Causal:</strong> ${causal}</p>
+                <p>Prima de Antigüedad: $${primaAntiguedad.toFixed(2)}</p>
+                <p>Vacaciones Proporcionales: $${vacacionesProp.toFixed(2)}</p>
+                <p>Décimo Tercer Mes Proporcional: $${decimoProp.toFixed(2)}</p>
+                <p>Indemnización: $${indemnizacion.toFixed(2)}</p>
+                <p class="font-bold text-lg text-red-900 mt-2">Total Liquidación: $${totalLiq.toFixed(2)}</p>
+            `;
+
+            document.getElementById('resultadoLiqTexto').innerHTML = texto;
+            document.getElementById('resultadoLiqContainer').classList.remove('hidden');
+
+            c.estado = 'Inactivo';
+            saveData();
+        }
+
+        // EXPORTACIONES Y COMPARTIR
+        function exportarPlanillaGeneralExcel() {
+            let wb = XLSX.utils.book_new();
+            let data = [];
+            db.colaboradores.filter(c => c.estado === 'Activo').forEach(c => {
+                let calc = obtenerDatosCalculados(c);
+                data.push({
+                    Cedula: c.cedula,
+                    Nombre: c.nombre,
+                    Planilla: c.tipoPlanilla,
+                    FechaInicio: c.inicio,
+                    DiasTrabajados: calc.diasTrabajados,
+                    HorasTrabajadas: calc.horasTrabajadas.toFixed(1),
+                    HorasExtras: calc.horasExtrasCant,
+                    Viaticos: calc.viaticos,
+                    Bonos: calc.bonos,
+                    Dietas: calc.dietas,
+                    Ausencias: calc.ausenciasDias,
+                    Bruto: calc.brutoPeriodo,
+                    SeguroSocial: calc.ss,
+                    SeguroEducativo: calc.se,
+                    ISR: calc.isr,
+                    Neto: calc.neto
+                });
+            });
+            let ws = XLSX.utils.json_to_sheet(data);
+            XLSX.utils.book_append_sheet(wb, ws, "Planilla General");
+            XLSX.writeFile(wb, "Planilla_General_Panama.xlsx");
+        }
+
+        // FUNCIONES AÑADIDAS PARA PLANILLA GENERAL
+        function editarPlanillaGeneral(id) {
+            editarColaborador(id);
+            showSection('colaboradores');
+        }
+
+        function eliminarDePlanillaGeneral(id) {
+            if(confirm("¿Está seguro de que desea eliminar a este colaborador del sistema?")) {
+                db.colaboradores = db.colaboradores.filter(c => c.id != id);
+                saveData();
+                renderPlanillaGeneral();
+            }
+        }
+
+        function exportarPlanillaGeneralPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('landscape');
+            doc.text("Planilla General de Colaboradores", 14, 15);
+            
+            // Ocultar temporalmente la columna de "Acciones" para que no aparezca en el PDF generado
+            let tabla = document.getElementById('tablaGeneralCompleta');
+            let trs = tabla.rows;
+            for(let i=0; i<trs.length; i++) {
+                if (trs[i].cells.length > 17) { // 17 es el índice de la columna Acciones
+                    trs[i].cells[trs[i].cells.length - 1].style.display = 'none';
+                }
+            }
+
+            doc.autoTable({ 
+                html: '#tablaGeneralCompleta', 
+                startY: 20, 
+                styles: { fontSize: 7 } 
+            });
+
+            // Restaurar la visualización de la columna
+            for(let i=0; i<trs.length; i++) {
+                if (trs[i].cells.length > 17) {
+                    trs[i].cells[trs[i].cells.length - 1].style.display = '';
+                }
+            }
+
+            doc.save("Planilla_General_Panama.pdf");
+        }
+
+        function exportarPlanillaIndividualPDF() { alert("Generando PDF individual..."); }
+        function exportarPlanillaIndividualExcel() { alert("Generando Excel individual..."); }
+        function exportarDecimoPDF() { alert("Generando PDF de Décimo..."); }
+        function exportarLiquidacionPDF() { alert("Generando PDF de Liquidación..."); }
+        function exportarLiquidacionExcel() { alert("Generando Excel de Liquidación..."); }
+        function exportarPDF() { alert("Exportando reporte general en PDF..."); }
+        function exportarExcel() { alert("Exportando Planilla 03 en Excel..."); }
+        function compartirWhatsapp() { alert("Compartiendo vía WhatsApp..."); }
+        function compartirCorreo() { alert("Enviando por Correo..."); }
+    </script>
+</body>
+</html>
